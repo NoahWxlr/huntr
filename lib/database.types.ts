@@ -514,7 +514,53 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_company: {
+        Args: {
+          p_ats_slug: string
+          p_ats_type: Database["public"]["Enums"]["ats_type"]
+          p_careers_url?: string
+          p_name: string
+        }
+        Returns: {
+          ats_slug: string
+          ats_type: Database["public"]["Enums"]["ats_type"]
+          careers_url: string | null
+          created_at: string
+          discovered_via: Database["public"]["Enums"]["job_source"] | null
+          id: string
+          name: string
+          verified_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "companies"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      claim_scrape_tasks: {
+        Args: { p_limit: number }
+        Returns: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          payload: Json
+          run_id: string | null
+          source: Database["public"]["Enums"]["job_source"]
+          status: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "scrape_tasks"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      enqueue_scrape_tasks: { Args: { p_user_id?: string }; Returns: number }
+      request_scrape: { Args: never; Returns: number }
     }
     Enums: {
       ats_type:
