@@ -59,6 +59,17 @@ export default async function JobDetailPage({
         >
           Open listing ↗
         </a>
+        <Link href={`/jobs/${job.id}/tailor`} className={buttonVariants({ variant: "outline" })}>
+          Tailor resume
+        </Link>
+        {state?.resume_id && (
+          <Link
+            href={`/resumes/${state.resume_id}`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            View tailored resume
+          </Link>
+        )}
         {(["saved", "applied", "dismissed"] as const).map((s) => (
           <form key={s} action={setJobStatus}>
             <input type="hidden" name="job_id" value={job.id} />
