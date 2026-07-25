@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { saveApiKey } from "./actions";
+import { saveApiKey } from "./key-actions";
 
 export function KeyForm({
   provider,
@@ -29,7 +29,7 @@ export function KeyForm({
           placeholder="Paste your API key"
           autoComplete="off"
         />
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="text-sm text-muted-foreground">{hint}</p>
       </div>
       {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
       {state?.message && <p className="text-sm text-muted-foreground">{state.message}</p>}

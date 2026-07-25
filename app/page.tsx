@@ -6,5 +6,5 @@ export default async function Home() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  redirect(user ? "/jobs" : "/login");
+  redirect(user ? "/settings/search" : "/login");
 }

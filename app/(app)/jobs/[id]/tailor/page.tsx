@@ -45,7 +45,7 @@ export default async function TailorPage({
       ) : !hasKey ? (
         <div className="space-y-2 text-sm">
           <p>Add your Anthropic API key to power tailoring.</p>
-          <Link href="/settings/keys" className={buttonVariants()}>
+          <Link href="/settings/profile" className={buttonVariants()}>
             Add API key
           </Link>
         </div>

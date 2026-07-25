@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
-  const next = searchParams.get("next") ?? "/jobs";
+  const next = searchParams.get("next") ?? "/settings/search";
 
   const supabase = await createClient();
 

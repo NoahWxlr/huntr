@@ -35,7 +35,7 @@ export async function saveApiKey(
   );
 
   if (error) return { error: error.message };
-  revalidatePath("/settings/keys");
+  revalidatePath("/settings/profile");
   return { message: "Key saved." };
 }
 
@@ -54,5 +54,5 @@ export async function deleteApiKey(formData: FormData) {
     .delete()
     .eq("user_id", user.id)
     .eq("provider", provider);
-  revalidatePath("/settings/keys");
+  revalidatePath("/settings/profile");
 }

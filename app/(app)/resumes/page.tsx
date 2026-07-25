@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { createBaseResume } from "./actions";
+import { PdfUpload } from "./pdf-upload";
 
 export default async function ResumesPage() {
   const supabase = await createClient();
@@ -31,9 +32,12 @@ export default async function ResumesPage() {
           </p>
         </div>
         {bases.length === 0 && (
-          <form action={createBaseResume}>
-            <Button>Create base resume</Button>
-          </form>
+          <div className="flex items-center gap-2">
+            <PdfUpload label="Upload PDF resume" />
+            <form action={createBaseResume}>
+              <Button variant="ghost">Start from scratch</Button>
+            </form>
+          </div>
         )}
       </div>
 
@@ -41,7 +45,8 @@ export default async function ResumesPage() {
         <h2 className="text-lg font-medium">Base</h2>
         {bases.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No base resume yet — create one and paste your resume in markdown.
+            No base resume yet — upload a PDF and we&apos;ll extract the text
+            for you to edit, or start from a blank template.
           </p>
         ) : (
           <ul className="divide-y">

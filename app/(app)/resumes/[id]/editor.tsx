@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Tables } from "@/lib/database.types";
 import { saveResume } from "../actions";
+import { PdfUpload } from "../pdf-upload";
 
 export function ResumeEditor({ resume }: { resume: Tables<"resumes"> }) {
   const [state, action, pending] = useActionState(saveResume, undefined);
@@ -42,6 +43,9 @@ export function ResumeEditor({ resume }: { resume: Tables<"resumes"> }) {
         <Button type="button" variant="outline" disabled={pdfPending} onClick={exportPdf}>
           {pdfPending ? "Rendering…" : "Export PDF"}
         </Button>
+        {resume.kind === "base" && (
+          <PdfUpload resumeId={resume.id} label="Replace with PDF" />
+        )}
         {state?.message && <span className="text-sm text-muted-foreground">{state.message}</span>}
         {state?.error && <span className="text-sm text-destructive">{state.error}</span>}
         {pdfError && <span className="text-sm text-destructive">{pdfError}</span>}

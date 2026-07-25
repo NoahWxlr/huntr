@@ -126,5 +126,11 @@
   }
   html {
     @apply font-sans;
+    /* Bump the rem baseline app-wide (default is 16px) so every Tailwind
+       rem-based size, including shadcn primitives, reads larger. */
+    font-size: 18px;
+  }
+  body {
+    @apply text-base;
   }
 }

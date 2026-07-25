@@ -104,28 +104,28 @@ export default async function JobsPage({
         ))}
       </div>
 
-      <form method="get" className="flex flex-wrap items-center gap-2 text-sm">
+      <form method="get" className="flex flex-wrap items-center gap-3 text-base">
         <input type="hidden" name="status" value={status} />
         <input
           name="q"
           defaultValue={q}
           placeholder="Search title or company…"
-          className="h-9 w-56 rounded-md border bg-transparent px-3"
+          className="h-11 w-64 rounded-lg border bg-transparent px-3.5 text-base"
         />
-        <select name="source" defaultValue={source} className="h-9 rounded-md border bg-transparent px-2">
+        <select name="source" defaultValue={source} className="h-11 rounded-lg border bg-transparent px-3 text-base">
           <option value="">Any source</option>
           {SOURCES.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-        <select name="work" defaultValue={work} className="h-9 rounded-md border bg-transparent px-2">
+        <select name="work" defaultValue={work} className="h-11 rounded-lg border bg-transparent px-3 text-base">
           <option value="">Any work type</option>
           {WORK_TYPES.map((w) => (
             <option key={w} value={w}>{w}</option>
           ))}
         </select>
-        <label className="flex items-center gap-1.5">
-          <input type="checkbox" name="expired" value="1" defaultChecked={showExpired} />
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="expired" value="1" defaultChecked={showExpired} className="size-5" />
           include expired
         </label>
         <Button type="submit" variant="outline" size="sm">Filter</Button>

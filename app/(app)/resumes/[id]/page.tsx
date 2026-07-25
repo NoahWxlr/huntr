@@ -45,7 +45,7 @@ export default async function ResumePage({
           </form>
         )}
       </div>
-      <ResumeEditor resume={resume} />
+      <ResumeEditor key={resume.updated_at} resume={resume} />
     </div>
   );
 }

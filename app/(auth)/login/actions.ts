@@ -23,7 +23,7 @@ export async function signIn(
   });
   if (error) return { error: error.message };
   revalidatePath("/", "layout");
-  redirect("/jobs");
+  redirect("/settings/search");
 }
 
 export async function signUp(
