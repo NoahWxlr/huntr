@@ -62,6 +62,9 @@ export default async function JobDetailPage({
         <Link href={`/jobs/${job.id}/tailor`} className={buttonVariants({ variant: "outline" })}>
           Tailor resume
         </Link>
+        <Link href={`/jobs/${job.id}/kit`} className={buttonVariants({ variant: "outline" })}>
+          Application kit
+        </Link>
         {state?.resume_id && (
           <Link
             href={`/resumes/${state.resume_id}`}

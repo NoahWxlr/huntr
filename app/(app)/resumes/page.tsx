@@ -65,7 +65,7 @@ export default async function ResumesPage() {
         </h2>
         {tailored.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Tailor from any job's page — open a job and hit “Tailor resume”.
+            Tailor from any job&apos;s page — open a job and hit “Tailor resume”.
           </p>
         ) : (
           <ul className="divide-y">
