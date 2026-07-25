@@ -22,10 +22,19 @@ function salaryLabel(min: number | null, max: number | null): string | null {
   return null;
 }
 
+const SOURCES = ["greenhouse", "lever", "ashby", "smartrecruiters", "workable", "adzuna", "jsearch"];
+const WORK_TYPES = ["remote", "hybrid", "onsite", "unknown"];
+
 export default async function JobsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    q?: string;
+    source?: string;
+    work?: string;
+    expired?: string;
+  }>;
 }) {
   const supabase = await createClient();
   const {
@@ -37,15 +46,23 @@ export default async function JobsPage({
   const status = (
     TABS.some((t) => t.value === params.status) ? params.status : "new"
   ) as Enums<"user_job_status">;
+  const q = (params.q ?? "").trim();
+  const source = SOURCES.includes(params.source ?? "") ? params.source : "";
+  const work = WORK_TYPES.includes(params.work ?? "") ? params.work : "";
+  const showExpired = params.expired === "1";
 
-  const { data: rows } = await supabase
+  let query = supabase
     .from("job_user_state")
     .select(
-      "job_id, status, date_applied, notes, jobs(id, title, company_name, location_raw, work_type, salary_min, salary_max, url, source, liveness, first_seen_at)"
+      "job_id, status, date_applied, notes, created_at, jobs!inner(id, title, company_name, location_raw, work_type, salary_min, salary_max, url, source, liveness, first_seen_at)"
     )
-    .eq("status", status)
-    .order("created_at", { ascending: false })
-    .limit(200);
+    .eq("status", status);
+  if (q) query = query.or(`title.ilike.%${q}%,company_name.ilike.%${q}%`, { referencedTable: "jobs" });
+  if (source) query = query.eq("jobs.source", source as Enums<"job_source">);
+  if (work) query = query.eq("jobs.work_type", work as Enums<"work_type">);
+  if (!showExpired && status === "new") query = query.eq("jobs.liveness", "live");
+
+  const { data: rows } = await query.order("created_at", { ascending: false }).limit(200);
 
   const counts = new Map<string, number>();
   const { data: countRows } = await supabase
@@ -86,6 +103,38 @@ export default async function JobsPage({
           </Link>
         ))}
       </div>
+
+      <form method="get" className="flex flex-wrap items-center gap-2 text-sm">
+        <input type="hidden" name="status" value={status} />
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder="Search title or company…"
+          className="h-9 w-56 rounded-md border bg-transparent px-3"
+        />
+        <select name="source" defaultValue={source} className="h-9 rounded-md border bg-transparent px-2">
+          <option value="">Any source</option>
+          {SOURCES.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+        <select name="work" defaultValue={work} className="h-9 rounded-md border bg-transparent px-2">
+          <option value="">Any work type</option>
+          {WORK_TYPES.map((w) => (
+            <option key={w} value={w}>{w}</option>
+          ))}
+        </select>
+        <label className="flex items-center gap-1.5">
+          <input type="checkbox" name="expired" value="1" defaultChecked={showExpired} />
+          include expired
+        </label>
+        <Button type="submit" variant="outline" size="sm">Filter</Button>
+        {(q || source || work || showExpired) && (
+          <Link href={`/jobs?status=${status}`} className="text-muted-foreground hover:underline">
+            clear
+          </Link>
+        )}
+      </form>
 
       {(rows ?? []).length === 0 ? (
         <p className="py-8 text-sm text-muted-foreground">

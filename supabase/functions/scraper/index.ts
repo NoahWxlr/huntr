@@ -183,6 +183,71 @@ async function drainQueue(db: SupabaseClient) {
   return stats;
 }
 
+// Nightly liveness pass. ATS jobs get refreshed by re-enqueueing stale watched
+// boards (one API call covers the whole board — absent jobs are marked dead by
+// the worker). Aggregator jobs are HEAD-checked directly, and only ones a user
+// still cares about (new/saved).
+async function recheckLiveness(db: SupabaseClient) {
+  const staleCutoff = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+
+  const { data: staleCompanies } = await db
+    .from("companies")
+    .select("id, ats_type, ats_slug, name, company_watchlist!inner(user_id)")
+    .lt("verified_at", staleCutoff);
+
+  let enqueued = 0;
+  for (const c of staleCompanies ?? []) {
+    const { error } = await db.from("scrape_tasks").insert({
+      source: c.ats_type,
+      payload: {
+        kind: "ats",
+        companyId: c.id,
+        atsType: c.ats_type,
+        atsSlug: c.ats_slug,
+        companyName: c.name,
+      },
+    });
+    if (!error) enqueued += 1;
+  }
+
+  const { data: aggJobs } = await db
+    .from("jobs")
+    .select("id, url, job_user_state!inner(status)")
+    .in("source", ["adzuna", "jsearch", "jobspy", "manual"])
+    .eq("liveness", "live")
+    .in("job_user_state.status", ["new", "saved"])
+    .or(`last_checked_at.is.null,last_checked_at.lt.${staleCutoff}`)
+    .limit(50);
+
+  let checked = 0;
+  let died = 0;
+  for (const job of aggJobs ?? []) {
+    let liveness: "live" | "dead" | "unknown" = "unknown";
+    try {
+      const res = await fetch(job.url, {
+        method: "HEAD",
+        redirect: "follow",
+        headers: { "user-agent": "huntr (open-source job tracker)" },
+      });
+      if (res.status === 404 || res.status === 410) liveness = "dead";
+      else if (res.ok) liveness = "live";
+    } catch {
+      liveness = "unknown";
+    }
+    checked += 1;
+    if (liveness === "dead") died += 1;
+    await db
+      .from("jobs")
+      .update({
+        last_checked_at: new Date().toISOString(),
+        ...(liveness !== "unknown" ? { liveness } : {}),
+      })
+      .eq("id", job.id);
+  }
+
+  return { boardsReenqueued: enqueued, aggregatorChecked: checked, markedDead: died };
+}
+
 Deno.serve(async (req: Request) => {
   const action = new URL(req.url).searchParams.get("action") ?? "work";
   const db = admin();
@@ -190,6 +255,10 @@ Deno.serve(async (req: Request) => {
   try {
     if (action === "work") {
       const stats = await drainQueue(db);
+      return Response.json(stats);
+    }
+    if (action === "recheck") {
+      const stats = await recheckLiveness(db);
       return Response.json(stats);
     }
     return Response.json({ error: `unknown action: ${action}` }, { status: 400 });

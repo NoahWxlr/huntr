@@ -158,7 +158,12 @@ insert into public.companies (name, ats_type, ats_slug) values
   ('Replit', 'ashby', 'replit'),
   ('Cursor', 'ashby', 'cursor'),
   ('OpenAI', 'ashby', 'openai'),
-  ('Deel', 'ashby', 'deel')
+  ('Deel', 'ashby', 'deel'),
+  ('Blueground', 'workable', 'blueground'),
+  ('Typeform', 'workable', 'typeform'),
+  ('Hotjar', 'workable', 'hotjar'),
+  ('Printify', 'workable', 'printify'),
+  ('Semrush', 'workable', 'semrush')
 on conflict (ats_type, ats_slug) do nothing;
 
 -- ── Cron schedules ───────────────────────────────────────────────────────────

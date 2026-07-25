@@ -561,6 +561,16 @@ export type Database = {
       }
       enqueue_scrape_tasks: { Args: { p_user_id?: string }; Returns: number }
       request_scrape: { Args: never; Returns: number }
+      upsert_jobs: {
+        Args: { p_rows: Json }
+        Returns: {
+          id: string
+          title: string
+          location_raw: string | null
+          work_type: Database["public"]["Enums"]["work_type"]
+          salary_max: number | null
+        }[]
+      }
     }
     Enums: {
       ats_type:

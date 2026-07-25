@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { runAggregatorsForUser } from "@/lib/scrape/aggregators";
 import type { Enums } from "@/lib/database.types";
 
 const STATUSES: Enums<"user_job_status">[] = ["new", "saved", "applied", "dismissed"];
@@ -59,18 +60,12 @@ export async function runSearchNow(): Promise<RunNowResult> {
 
   const { data: enqueued, error } = await supabase.rpc("request_scrape");
   if (error) return { error: error.message };
-  if (!enqueued || enqueued === 0) {
-    return {
-      message:
-        "Nothing to scrape — follow some companies and make sure you have an active search config.",
-    };
-  }
 
   // Kick the worker immediately instead of waiting for the next cron tick.
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  if (session) {
+  if (session && enqueued && enqueued > 0) {
     fetch(
       `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/scraper?action=work`,
       {
@@ -84,8 +79,24 @@ export async function runSearchNow(): Promise<RunNowResult> {
     ).catch(() => {});
   }
 
+  // Aggregators (Adzuna/JSearch) run inline — they need this user's keys.
+  const agg = await runAggregatorsForUser(supabase, user.id);
+
   revalidatePath("/jobs");
+  const parts: string[] = [];
+  if (enqueued && enqueued > 0) {
+    parts.push(`queued ${enqueued} compan${enqueued === 1 ? "y" : "ies"}`);
+  }
+  if (agg.queries > 0) {
+    parts.push(`${agg.queries} aggregator queries (${agg.matched} new matches)`);
+  }
+  if (parts.length === 0) {
+    return {
+      message:
+        "Nothing to scrape — follow some companies or add Adzuna/JSearch keys, and make sure you have an active search config.",
+    };
+  }
   return {
-    message: `Queued ${enqueued} compan${enqueued === 1 ? "y" : "ies"} — new matches will appear over the next minute or two. Refresh to see them.`,
+    message: `Search running: ${parts.join(", ")}. New matches appear within a minute or two — refresh to see them.`,
   };
 }

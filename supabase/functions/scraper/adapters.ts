@@ -112,8 +112,61 @@ async function fetchAshby(company: CompanyRef): Promise<RawJob[]> {
   });
 }
 
+async function fetchSmartRecruiters(company: CompanyRef): Promise<RawJob[]> {
+  const jobs: RawJob[] = [];
+  let offset = 0;
+  // Paginated; postings endpoint has no descriptions (fetched on demand later).
+  for (let page = 0; page < 5; page++) {
+    const data = (await getJson(
+      `https://api.smartrecruiters.com/v1/companies/${company.atsSlug}/postings?limit=100&offset=${offset}`
+    )) as { totalFound?: number; content?: Array<Record<string, unknown>> };
+    const content = data.content ?? [];
+    for (const j of content) {
+      const loc = (j.location ?? {}) as {
+        city?: string;
+        region?: string;
+        country?: string;
+        remote?: boolean;
+      };
+      jobs.push({
+        externalId: String(j.id),
+        title: String(j.name ?? ""),
+        url: `https://jobs.smartrecruiters.com/${company.atsSlug}/${j.id}`,
+        locationRaw:
+          [loc.city, loc.region, loc.country?.toUpperCase()].filter(Boolean).join(", ") ||
+          undefined,
+        workTypeHint: loc.remote === true ? "remote" : undefined,
+        postedAt: typeof j.releasedDate === "string" ? j.releasedDate : undefined,
+        raw: { id: j.id, uuid: j.uuid ?? null },
+      });
+    }
+    offset += content.length;
+    if (content.length < 100 || offset >= (data.totalFound ?? 0)) break;
+  }
+  return jobs;
+}
+
+async function fetchWorkable(company: CompanyRef): Promise<RawJob[]> {
+  const data = (await getJson(
+    `https://apply.workable.com/api/v1/widget/accounts/${company.atsSlug}?details=true`
+  )) as { jobs?: Array<Record<string, unknown>> };
+  return (data.jobs ?? []).map((j) => ({
+    externalId: String(j.shortcode ?? j.code ?? j.url),
+    title: String(j.title ?? ""),
+    url: String(j.url ?? `https://apply.workable.com/${company.atsSlug}/j/${j.shortcode}`),
+    locationRaw:
+      [j.city, j.state, j.country].filter(Boolean).join(", ") || undefined,
+    workTypeHint: j.telecommuting === true ? "remote" : undefined,
+    descriptionHtml: typeof j.description === "string" ? j.description : undefined,
+    postedAt: typeof j.published_on === "string" ? j.published_on : undefined,
+    raw: { shortcode: j.shortcode ?? null, department: j.department ?? null },
+  }));
+}
+
 export const ATS_FETCHERS: Record<string, (c: CompanyRef) => Promise<RawJob[]>> = {
   greenhouse: fetchGreenhouse,
   lever: fetchLever,
   ashby: fetchAshby,
+  smartrecruiters: fetchSmartRecruiters,
+  workable: fetchWorkable,
 };
