@@ -1,15 +1,14 @@
 import "server-only";
-import { PDFParse } from "pdf-parse";
+import { extractText, getDocumentProxy } from "unpdf";
 
-// Extract raw text from an uploaded PDF resume.
+// Extract raw text from an uploaded PDF resume. unpdf ships a serverless
+// build of PDF.js with a pure-JS DOMMatrix polyfill (no native canvas
+// binary), so it works reliably in Vercel's Node serverless runtime — unlike
+// pdf-parse, which depends on @napi-rs/canvas and crashes there.
 export async function extractPdfText(buffer: Buffer): Promise<string> {
-  const parser = new PDFParse({ data: buffer });
-  try {
-    const result = await parser.getText();
-    return result.text;
-  } finally {
-    await parser.destroy();
-  }
+  const pdf = await getDocumentProxy(new Uint8Array(buffer));
+  const { text } = await extractText(pdf, { mergePages: true });
+  return text;
 }
 
 const SECTION_WORDS = new Set([
